@@ -1,53 +1,50 @@
-// Design System Tokens (SCSS Variables)
+// Design tokens. Five palette colours: #1d1912, #f3f3e6, #eecd5c, #d2a63c and
+// #bb8525. The other surfaces and greys are lighter or darker shades of them.
+// $accent, the brightest gold, marks what is live or can be acted on.
 
-// Fonts — Titillium Web: a technical, engineered humanist sans.
-// Used for both UI and body copy; JetBrains Mono stays for code/labels.
-$font-sans: 'Titillium Web', 'Segoe UI', system-ui, -apple-system, sans-serif;
-$font-heading: 'Titillium Web', 'Segoe UI', system-ui, -apple-system, sans-serif;
-$font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+// Fonts: Marcellus reads like engraving on a bridge plate; Jost carries the
+// geometric lettering of classic watch dials.
+$font-heading: 'Marcellus', 'Times New Roman', serif;
+$font-sans: 'Jost', 'Century Gothic', system-ui, sans-serif;
 
-// Colors - Signal Green & Carbon Theme
-$bg-main: #070908;                         // near-black with a faint cool tint
-$bg-card: rgba(17, 22, 19, 0.72);
-$bg-card-hover: rgba(23, 30, 26, 0.88);
-$bg-nav: rgba(7, 9, 8, 0.82);
-$bg-code: #0e1512;
+// Surfaces
+$bg-main: #1d1912;
+$bg-plate: #252017;
+$bg-raised: #2f281c;
 
-// Text Colors
-$text-primary: #eef3ef;
-$text-secondary: #9db0a5;                  // muted green-grey
-$text-muted: #647a6e;
-$text-glow: #ffffff;
+// Text
+$text-primary: #f3f3e6;
+$text-secondary: #d0cebf;
+$text-muted: #a8a392;
 
-// Accent & Brand Colors
-$color-dev: #27d07f;        // Signal Green  — primary accent
-$color-art: #2bd4bf;        // Teal          — secondary, keeps gradients alive
-$color-creativity: #b7f36a; // Lime          — tertiary highlight, used sparingly
+// Metals
+$gold: #d2a63c;
+$gold-light: #eecd5c;
+$gold-deep: #bb8525;
+$accent: #eecd5c;
+$danger: #ff9c8a;
+$nixie: #eecd5c; // neon glow, only for the nixie tubes
 
-// Borders
-$border-color: rgba(255, 255, 255, 0.08);
-$border-color-hover: rgba(39, 208, 127, 0.35);
-$border-radius-sm: 8px;
-$border-radius-md: 12px;
-$border-radius-lg: 20px;
-$border-radius-full: 9999px;
+// Lines
+$line: rgba($gold, 0.2);
+$line-strong: rgba($gold, 0.5);
+$radius: 4px;
+$radius-full: 9999px;
 
-// Shadows & Glows
-$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-$shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.55);
-$shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.72);
+$shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.7);
 
-$glow-dev: 0 0 15px rgba(39, 208, 127, 0.35);
-$glow-art: 0 0 15px rgba(43, 212, 191, 0.35);
-$glow-creativity: 0 0 15px rgba(183, 243, 106, 0.30);
+// Motion: a plain ease-in-out everywhere.
+$ease-beat: ease-in-out;
+$beat: 0.25s;
+$swap: 0.25s; // lists fading out and back in; matches EXIT_MS in useFilteredList
 
-// Transitions
-$transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-$transition-normal: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-$transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+$header-height: 72px;
+$rail-width: 48px;
 
-// Layout Breakpoints
-$breakpoint-mobile: 480px;
-$breakpoint-tablet: 768px;
-$breakpoint-desktop: 1024px;
-$breakpoint-widescreen: 1200px;
+// Gears overshoot a touch and settle, like a wheel with some mass.
+$spin: 0.8s cubic-bezier(0.3, 1.35, 0.5, 1);
+
+// Breakpoints
+$breakpoint-mobile: 560px;
+$breakpoint-tablet: 860px;
+$breakpoint-desktop: 1100px;

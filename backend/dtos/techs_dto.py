@@ -1,4 +1,5 @@
 from flask_restx import Namespace, fields
+from models.translations import translated
 from .tech_branches_dto import TechBranchesDto
 
 class TechsDto:
@@ -14,7 +15,7 @@ class TechsDto:
     # Minimal project reference embedded inside a tech detail.
     tech_project_ref = api.model('TechProjectRef', {
         'id': fields.Integer(description='Project ID'),
-        'title': fields.String(description='Project title'),
+        'title': fields.String(attribute=translated('title'), description='Project title'),
     })
 
     # Full tech shape returned by the /techs/ endpoint.

@@ -1,7 +1,3 @@
-@use "sass:color";
-@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
-
-// Resets
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -9,240 +5,181 @@
 }
 
 html {
+  color-scheme: dark;
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  scroll-padding-top: calc(#{$header-height} + 1.5rem);
   scrollbar-gutter: stable;
-  @include custom-scrollbar;
+  scrollbar-color: $gold-deep $bg-main;
 }
 
 body {
   font-family: $font-sans;
+  font-size: 1.0625rem;
+  line-height: 1.6;
   background-color: $bg-main;
-  color: $text-primary;
+  color: $text-secondary;
   min-height: 100vh;
-  // Do NOT add `overflow-x: hidden` here: it turns <body> into a scroll container
-  // and breaks `position: sticky` on descendants (the Header). Horizontal overflow
-  // from the decorative glows is already clipped by `overflow-x` on <html> above.
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-// Typography
-h1, h2, h3, h4, h5, h6 {
+h1, h2, h3, h4 {
   font-family: $font-heading;
+  font-weight: 400;
   color: $text-primary;
-  font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-h1 {
-  font-size: 3.5rem;
-  letter-spacing: -0.03em;
-  font-weight: 700;
-  
-  @include tablet {
-    font-size: 2.5rem;
-  }
-}
+h2 { font-size: clamp(2rem, 4vw, 3rem); }
+h3 { font-size: 1.4rem; }
 
-h2 {
-  font-size: 2.25rem;
-  letter-spacing: -0.02em;
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2rem;
-  
-  @include tablet {
-    font-size: 1.75rem;
-  }
-}
-
-h3 {
-  font-size: 1.5rem;
-  letter-spacing: -0.01em;
-  
-  @include tablet {
-    font-size: 1.25rem;
-  }
-}
-
-p {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: $text-secondary;
-}
+p { text-wrap: pretty; }
 
 a {
   color: inherit;
   text-decoration: none;
-  transition: $transition-fast;
 }
 
-// Layout Architecture
-#app {
-  width: 100%;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid $accent;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: $accent;
+  color: $bg-main;
 }
 
 .main-layout {
   width: 100%;
-  max-width: 80vw;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 0 1.5rem;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  justify-items: center;
-  position: relative;
-  z-index: 1;
-  gap: 5vh;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+
+  // Keep clear of the floating contact rail.
+  @media (min-width: #{$breakpoint-tablet + 1px}) {
+    padding-inline: max(4vw, #{$rail-width + 16px});
+  }
 }
 
-// Decorative background glows
-body::before, body::after {
-  content: '';
-  position: absolute;
-  width: 40vw;
-  height: 40vw;
-  border-radius: 50%;
-  filter: blur(150px);
-  opacity: 0.12;
-  pointer-events: none;
-  z-index: 0;
-}
-
-body::before {
-  top: -10%;
-  left: -10%;
-  background: $color-dev;
-}
-
-body::after {
-  bottom: 10%;
-  right: -10%;
-  background: $color-art;
-}
-
-// Global Reusable Elements
 .section {
-  display: flex;
-  flex-flow: column;
-  text-align: center;
-  position: relative;
-  gap: 2rem;
-  
-  @include tablet {
-    padding: 4rem 0;
-  }
+  padding: clamp(3.5rem, 8vw, 6.5rem) 0;
 }
 
-// Section headers with elegant line decoration
 .section-title {
-  display: flex;
-  flex-flow: column;
-  text-align: center;
-  justify-self: center;
-  
-  h2 {
-    margin-bottom: 0.5rem;
-    @include text-gradient($text-primary, color.adjust($text-primary, $lightness: -20%));
-  }
-  
-  .title-line {
-    width: 60px;
-    height: 4px;
-    background: linear-gradient(90deg, $color-dev, $color-art);
-    margin: 0.75rem auto 0;
-    border-radius: $border-radius-full;
-  }
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid $line;
 }
 
-// Global button styles
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.8rem 1.8rem;
-  font-family: $font-heading;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: $border-radius-md;
-  border: 1px solid transparent;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.7rem 1.6rem;
+  font-family: $font-sans;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  border: 1px solid $line-strong;
+  border-radius: $radius;
+  background: transparent;
+  color: $gold-light;
   cursor: pointer;
-  transition: $transition-normal;
-  gap: 0.5rem;
-  box-shadow: $shadow-sm;
-  
+  @include beat(background-color, border-color, color);
+
+  &:hover {
+    border-color: $gold;
+    background: rgba($gold, 0.1);
+  }
+
   &.btn-primary {
-    background: linear-gradient(135deg, $color-dev, color.adjust($color-dev, $lightness: -10%));
-    color: white;
-    
+    background: $accent;
+    border-color: $accent;
+    color: $bg-main;
+
     &:hover {
-      background: linear-gradient(135deg, color.adjust($color-dev, $lightness: 5%), $color-dev);
-      transform: translateY(-2px);
-      box-shadow: 0 0 20px rgba($color-dev, 0.4);
-    }
-    
-    &:active {
-      transform: translateY(0);
+      background: $text-primary;
+      border-color: $text-primary;
     }
   }
-  
-  &.btn-secondary {
-    background: rgba(255, 255, 255, 0.03);
-    color: $text-primary;
-    border-color: $border-color;
-    
-    &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.2);
-      transform: translateY(-2px);
-    }
-    
-    &:active {
-      transform: translateY(0);
-    }
-  }
-  
-  &.btn-neon-cyan {
-    background: linear-gradient(135deg, $color-art, color.adjust($color-art, $lightness: -10%));
-    color: white;
-    
-    &:hover {
-      background: linear-gradient(135deg, color.adjust($color-art, $lightness: 5%), $color-art);
-      transform: translateY(-2px);
-      box-shadow: 0 0 20px rgba($color-art, 0.4);
-    }
+
+}
+
+// Gears spin up when the pointer reaches them (or the control they belong to)
+// and spin back when it leaves.
+.gear-icon:not(.running) { transition: transform $spin; }
+
+@media (hover: hover) {
+  .gear-icon:not(.running):hover,
+  :is(a, button):hover .gear-icon:not(.running) { transform: rotate(180deg); }
+}
+
+.tag,
+.tag-tech {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba($text-primary, 0.16);
+  border-radius: 2px;
+  color: $text-secondary;
+}
+
+.tag-tech {
+  border-color: $line;
+  color: $gold;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  background: $accent;
+  color: $bg-main;
+  transform: translateY(-200%);
+
+  &:focus { transform: none; }
+}
+
+// Set by useMotion: the system setting, unless the visitor chose otherwise.
+html.reduce-motion {
+  scroll-behavior: auto;
+
+  --rise: 0px;
+
+  // Plain fades (class `fades`) are kept: they move nothing across the screen.
+  *:not(.fades), *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-// Badge
-.badge {
-  display: inline-block;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  border-radius: $border-radius-full;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+// For screen readers only.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-// Fade in keyframes
-@keyframes fadeInUp {
+// Used by the fading-list mixin.
+@keyframes fade-in-item {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    translate: 0 var(--rise, 14px);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-in-up {
-  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

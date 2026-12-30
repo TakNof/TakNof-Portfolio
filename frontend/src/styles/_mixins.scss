@@ -1,87 +1,47 @@
-// SCSS Mixins
-@use "sass:color";
 @use "variables" as *;
 
-// Media queries
 @mixin mobile {
-  @media (max-width: #{$breakpoint-mobile}) {
-    @content;
-  }
+  @media (max-width: #{$breakpoint-mobile}) { @content; }
 }
 
 @mixin tablet {
-  @media (max-width: #{$breakpoint-tablet}) {
-    @content;
-  }
+  @media (max-width: #{$breakpoint-tablet}) { @content; }
 }
 
 @mixin desktop {
-  @media (max-width: #{$breakpoint-desktop}) {
-    @content;
-  }
+  @media (max-width: #{$breakpoint-desktop}) { @content; }
 }
 
-@mixin widescreen {
-  @media (max-width: #{$breakpoint-widescreen}) {
-    @content;
-  }
-}
-
-// Glassmorphism
-@mixin glass-panel($bg: $bg-card, $border: $border-color, $blur: 12px) {
-  background: $bg;
-  backdrop-filter: blur($blur);
-  -webkit-backdrop-filter: blur($blur);
-  border: 1px solid $border;
-  box-shadow: $shadow-md;
-}
-
-// Text Gradient
-@mixin text-gradient($start-color, $end-color) {
-  background: linear-gradient(135deg, $start-color, $end-color);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-// Flex Center
-@mixin flex-center($dir: row, $gap: 0) {
+@mixin flex-center {
   display: flex;
-  flex-direction: $dir;
   align-items: center;
   justify-content: center;
-  gap: $gap;
 }
 
-// Glow effects
-@mixin card-glow($glow-color) {
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), 0 0 15px rgba($glow-color, 0.15);
-  border-color: rgba($glow-color, 0.3);
-  
-  &:hover {
-    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.8), 0 0 25px rgba($glow-color, 0.4);
-    border-color: rgba($glow-color, 0.7);
+// A list whose items fade out together and fade back in one after another.
+// Items need the class `fades` and their index in `--i`.
+@mixin fading-list {
+  &.leaving {
+    opacity: 0;
+    transition: opacity $swap ease-in-out;
+  }
+
+  &:not(.leaving) > .fades {
+    animation: fade-in-item 0.45s ease-in-out backwards;
+    animation-delay: calc(min(var(--i), 14) * 35ms);
   }
 }
 
-// Scrollbar styling
-@mixin custom-scrollbar {
-  &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
+// Transition only the listed properties, all on the same beat.
+@mixin beat($properties...) {
+  transition-property: $properties;
+  transition-duration: $beat;
+  transition-timing-function: $ease-beat;
+}
 
-  &::-webkit-scrollbar-track {
-    background: $bg-main;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: color.adjust($bg-main, $lightness: 10%);
-    border-radius: $border-radius-full;
-    border: 2px solid $bg-main;
-
-    &:hover {
-      background: color.adjust($bg-main, $lightness: 20%);
-    }
-  }
+@mixin tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
 }

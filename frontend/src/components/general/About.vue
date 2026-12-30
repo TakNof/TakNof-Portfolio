@@ -1,142 +1,108 @@
 <script setup>
 import { assetUrl } from '@/utils/assetUrl'
+import { gearOutline, meshAngle, pitchRadius, spokeWindows } from '@/utils/gears'
+
+// The portrait bezel is a 96-tooth ring driven by a 16-tooth pinion (6:1).
+const MODULE = 4
+const RING = 96
+const PINION = 16
+const DIRECTION = 40
+const distance = pitchRadius(RING + PINION, MODULE)
+const pinionX = distance * Math.cos((DIRECTION * Math.PI) / 180)
+const pinionY = distance * Math.sin((DIRECTION * Math.PI) / 180)
+const pinionStart = meshAngle(0, RING, PINION, DIRECTION)
+
+const ringPath = gearOutline(RING, MODULE)
+const pinionPath = gearOutline(PINION, MODULE) + spokeWindows(4, 9, 21, 5)
 </script>
 
 <template>
   <section id="about-me" class="section">
-    <div class="section-title">
-      <h2>About Me</h2>
-      <div class="title-line"></div>
-    </div>
-    
+    <div class="section-title"><h2>{{ $t('about.title') }}</h2></div>
+
     <div class="about-content">
-      <div class="profile-image-container">
-        <div class="gradient-ring"></div>
-        <div class="profile-inner">
-          <img class="profile-image" :src="assetUrl('/me/Me.png')" alt="">
-        </div>
+      <div class="portrait">
+        <svg viewBox="-204 -204 420 408" aria-hidden="true">
+          <g class="spin-ring"><g class="ring"><path :d="ringPath" fill="#bb8525" /></g></g>
+          <circle r="180" fill="#1d1912" />
+          <g :transform="`translate(${pinionX} ${pinionY}) rotate(${pinionStart})`">
+            <g class="spin-pinion"><g class="pinion"><path :d="pinionPath" fill="#eecd5c" fill-rule="evenodd" /></g></g>
+          </g>
+        </svg>
+        <img :src="assetUrl('/me/Me.png')" alt="Alejandro Fonseca Téllez" width="659" height="734" loading="lazy" />
       </div>
-      
-      <div class="about-card">
-        <div class="about-text">
-          <p>
-            I am a Multimedia Engineer, a developer driven by creativity and technical precision.
-            My work is positioned at the intersection of game development, web development, and software engineering.
-            I love turning complex concepts into interactive, highly polished experiences—whether that means scripting
-            immersive gameplay mechanics, building fluid websites, or architecting robust backend systems.
-          </p>
-          <p>
-            Beyond lines of code, I value the balance between technology and art. I thrive in collaborative environments,
-            constantly exploring emerging technologies to stay at the cutting edge of digital product development.
-            Whether it's designing a responsive front-end interface, prototyping VR mechanics, or training neural networks,
-            I approach each project with rigorous curiosity and a high standard of quality.
-          </p>
-        </div>
+
+      <div class="about-text">
+        <p>{{ $t('about.first') }}</p>
+        <p>{{ $t('about.second') }}</p>
       </div>
     </div>
   </section>
 </template>
 
 <style lang="scss" scoped>
-#about-me {
-  min-width: 50%;
-  max-width: 80vw;
-  align-self: center;
-
-  @include tablet {
-    max-width: 100%;
-  }
-}
-
 .about-content {
   display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 3.5rem;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5.5rem);
   align-items: center;
-  
+
   @include tablet {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.profile-image{
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1/1;
-  object-fit: contain;
-  border-radius: 50%;
-}
-
-.profile-image-container {
+.portrait {
   position: relative;
-  width: 240px;
-  height: 240px;
-  @include flex-center;
-  
-  .gradient-ring {
-    position: absolute;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+
+  svg {
+    display: block;
     width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: linear-gradient(135deg, $color-dev, $color-art, $color-creativity);
-    animation: spin 8s linear infinite;
-    z-index: 1;
-    opacity: 0.85;
-    box-shadow: 0 0 30px rgba($color-dev, 0.3);
   }
-  
-  .profile-inner {
+
+  // Centred on the ring, whose centre sits at 204 of the 420-wide viewBox.
+  img {
     position: absolute;
-    width: calc(100% - 10px);
-    height: calc(100% - 10px);
+    left: calc(204 / 420 * 100%);
+    top: 50%;
+    width: calc(340 / 420 * 100%);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 50% 12%;
     border-radius: 50%;
-    background: #0d1310;
-    z-index: 2;
-    @include flex-center;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    
-    .avatar-emoji {
-      font-size: 5.5rem;
-      user-select: none;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
-    }
+    transform: translate(-50%, -50%);
   }
 }
 
-@keyframes spin {
-  100% {
-    transform: rotate(360deg);
+// 6:1 durations and matching step counts keep the teeth engaged on every tick.
+.ring { animation: turn 192s steps(960) infinite; }
+.pinion { animation: turn 32s steps(160) infinite reverse; }
+
+// Extra spin on hover, geared 6:1 like the rest so the teeth stay meshed.
+.spin-ring,
+.spin-pinion { transition: transform $spin; }
+
+@media (hover: hover) {
+  .portrait:hover {
+    .spin-ring { transform: rotate(45deg); }
+    .spin-pinion { transform: rotate(-270deg); }
   }
 }
 
-.about-card {
-  @include glass-panel($bg-card, $border-color, 12px);
-  padding: 2.5rem;
-  border-radius: $border-radius-lg;
-  text-align: left;
-  box-shadow: $shadow-md;
-  
-  @include tablet {
-    padding: 1.75rem;
-  }
+@keyframes turn {
+  to { transform: rotate(360deg); }
 }
 
 .about-text {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  
-  p {
-    font-size: 1.05rem;
-    line-height: 1.7;
-    color: $text-secondary;
-    
-    strong {
-      color: $text-primary;
-      font-weight: 600;
-    }
-  }
+  max-width: 66ch;
+  font-size: 1.15rem;
+  line-height: 1.7;
 }
 </style>
