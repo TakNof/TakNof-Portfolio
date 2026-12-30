@@ -1,33 +1,28 @@
 <template>
   <footer class="portfolio-footer">
-    <div class="footer-content">
-      © {{ currentYear }} Alejandro Fonseca Téllez — Personal Portfolio
-    </div>
+    <p>© {{ currentYear }} Alejandro Fonseca Téllez. {{ $t('footer') }}</p>
+    <ContactLinks />
   </footer>
 </template>
 
 <script setup>
-// Calculate the year once when the component mounts
+import ContactLinks from '@/components/contact/ContactLinks.vue'
+
 const currentYear = new Date().getFullYear()
 </script>
 
 <style lang="scss" scoped>
 .portfolio-footer {
-  border-top: 1px solid $border-color;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding: 2rem 0;
-  margin-top: 6rem;
-  text-align: center;
-  font-family: $font-heading;
-  font-size: 0.85rem;
+  border-top: 1px solid $line;
   color: $text-muted;
-  background: rgba(10, 11, 14, 0.4);
-  backdrop-filter: blur(8px);
-}
 
-.footer-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
-  letter-spacing: 0.05em;
+  // Room for the docked contact bar.
+  @include tablet { padding-bottom: 6rem; }
 }
 </style>

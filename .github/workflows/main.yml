@@ -8,40 +8,81 @@ on:
 permissions:
   contents: write
 
+# One deployment at a time, so an older build can never overwrite a newer one.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     environment: github-pages
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Set in GitHub: Settings > Secrets and variables > Actions > Variables
+      VITE_BACKEND_URL: ${{ vars.VITE_BACKEND_URL }}
+    defaults:
+      run:
+        working-directory: ./frontend
     steps:
+      - name: Verify backend URL
+        working-directory: .
+        run: |
+          if [[ "$VITE_BACKEND_URL" != https://* ]]; then
+            echo "::error::The VITE_BACKEND_URL variable is missing or does not start with https:// (value: '$VITE_BACKEND_URL')"
+            exit 1
+          fi
+          echo "VITE_BACKEND_URL=$VITE_BACKEND_URL"
+
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           lfs: true # 🚨 CRITICAL: Tells GitHub Actions to download your LFS videos!
 
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: 22
-
-      - name: Verify backend URL
-        working-directory: ./frontend
-        env:
-          VITE_BACKEND_URL: ${{ vars.VITE_BACKEND_URL }}
-        run: |
-          test -n "$VITE_BACKEND_URL"
-          echo "VITE_BACKEND_URL=$VITE_BACKEND_URL"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install and Build
-        working-directory: ./frontend
-        env:
-          # Injects the backend URL into your Vite build
-          VITE_BACKEND_URL: ${{ vars.VITE_BACKEND_URL }}
         run: |
           npm ci
           npm run build
 
+      - name: Check the build
+        run: |
+          for page in index.html 404.html en/index.html es/index.html; do
+            test -s "dist/$page" || { echo "::error::dist/$page was not built"; exit 1; }
+          done
+          # Without LFS, pictures and videos are tiny text files that do not play.
+          pointers=$(grep -rlI "^version https://git-lfs" dist || true)
+          if [ -n "$pointers" ]; then
+            echo "::error::These files were not downloaded from Git LFS:" $pointers
+            exit 1
+          fi
+          du -sh dist # GitHub Pages allows up to 1 GB
+
+      # The site needs a backend that is at least as new as itself. The same push may
+      # still be deploying the backend, so wait for it, up to about 10 minutes.
+      # "link" is the newest field the site reads: change it here when adding another.
+      - name: Wait for the backend
+        run: |
+          while [ "$SECONDS" -lt 600 ]; do
+            projects=$(curl -fsS --max-time 60 "${VITE_BACKEND_URL%/}/projects/" || true)
+            if grep -q '"link"' <<< "$projects"; then
+              echo "The backend is up to date."
+              exit 0
+            fi
+            echo "After ${SECONDS}s: the backend is asleep, down or still the old version."
+            sleep 20
+          done
+          echo "::error::The backend is not up to date, so the site was not published. Deploy the backend, then run this workflow again."
+          exit 1
+
       - name: Deploy
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./frontend/dist

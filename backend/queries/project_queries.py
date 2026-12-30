@@ -2,6 +2,7 @@
 from models.projects import Projects
 from models.categories import Categories
 from models.project_details import ProjectDetails
+from queries.lookup import by_id_or_name
 from flask_restx import abort
 from werkzeug.exceptions import HTTPException
 
@@ -41,17 +42,16 @@ class ProjectsQueries:
         return [by_id[i] for i in ids if i in by_id]
         
     @staticmethod
-    def get_projects_by_category(category_name):
-        """Filters projects by category name"""
+    def get_projects_by_category(category):
+        """Filters projects by category id or (English) name"""
 
-        category_exists = Categories.query.filter_by(name=category_name).first()
-        if not category_exists:
-            abort(404, "The category name does not exist in the system")
+        found = by_id_or_name(Categories, category)
+        if not found:
+            abort(404, "The category does not exist in the system")
 
         rows = (
             Projects.query
-            .join(Categories)
-            .filter(Categories.name == category_name)
+            .filter(Projects.id_category == found.id)
             .all()
         )
 

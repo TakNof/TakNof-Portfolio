@@ -1,4 +1,5 @@
 from extensions import db
+from models.translations import translations_of
 from sqlalchemy import Column, Integer, CHAR, String, ForeignKey, CheckConstraint, Text
 
 class ProjectDetails(db.Model):
@@ -11,6 +12,8 @@ class ProjectDetails(db.Model):
     resource_type = Column(CHAR(5), nullable=True)   # e.g. 'image', 'video', 'link'
 
     info = Column(Text, nullable=False)
+
+    translations = translations_of('ProjectDetailTranslations')
 
     __table_args__ = (
         # resource_type may be NULL only when resource_url is absent (NULL or blank);

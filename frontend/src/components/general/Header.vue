@@ -1,121 +1,187 @@
 <template>
-  <header>
-    <nav class="main-nav">
-      <div class="logo">Alejandro Fonseca Téllez</div>
-      <ul class="nav-links">
-        <li><router-link to="/">Home</router-link></li>
-        <li><router-link to="/#projects">Projects</router-link></li>
-        <li><router-link to="/#about-me">About me</router-link></li>
-        <li><router-link to="/#skills">Skills</router-link></li>
-        <li><router-link to="/#tech-stack">Stack</router-link></li>
-        <li><router-link to="/#contact-me">Contact me</router-link></li>
-      </ul>
-    </nav>
+  <header class="site-header" @keydown.esc="menuOpen = false">
+    <div class="bar">
+      <router-link :to="localePath('/')" class="logo" :aria-label="$t('nav.home')">
+        <span ref="gearRef" class="logo-gear"><GearIcon /></span>
+        <span class="logo-name">Alejandro Fonseca Téllez</span>
+      </router-link>
+
+      <nav id="main-nav" class="nav" :class="{ open: menuOpen }" :aria-label="$t('nav.label')">
+        <router-link v-for="link in links" :key="link.key" :to="localePath(link.to)" @click="menuOpen = false">
+          {{ $t(`nav.${link.key}`) }}
+        </router-link>
+      </nav>
+
+      <div class="actions">
+        <LanguageSwitch />
+        <button type="button" class="btn btn-primary" @click="openContact">{{ $t('contact.emailMe') }}</button>
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-controls="main-nav"
+          :aria-expanded="menuOpen"
+          :aria-label="$t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')"
+          @click="menuOpen = !menuOpen"
+        >
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
   </header>
 </template>
 
 <script setup>
-// router-link is registered globally by Vue Router, 
-// so you don't even need to import it here!
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useMotion } from '@/composables/useMotion'
+import GearIcon from '@/components/clockwork/GearIcon.vue'
+import LanguageSwitch from '@/components/general/LanguageSwitch.vue'
+import { localePath } from '@/utils/i18n'
+import { useContactDialog } from '@/composables/useContactDialog'
+
+const { openContact } = useContactDialog()
+const { reduced } = useMotion()
+const menuOpen = ref(false)
+const gearRef = ref(null)
+
+const links = [
+  { to: '/#projects', key: 'projects' },
+  { to: '/#about-me', key: 'about' },
+  { to: '/#skills', key: 'skills' },
+  { to: '/#tech-stack', key: 'stack' },
+  { to: '/#contact-me', key: 'contact' }
+]
+
+// The logo gear is driven by the page like a pinion on a rack: it moves
+// exactly as far as the visitor scrolls.
+const DEGREES_PER_PIXEL = 0.25
+let frame = 0
+const turnGear = () => {
+  frame ||= requestAnimationFrame(() => {
+    frame = 0
+    if (gearRef.value && !reduced.value) gearRef.value.style.transform = `rotate(${window.scrollY * DEGREES_PER_PIXEL}deg)`
+  })
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', turnGear, { passive: true })
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', turnGear)
+  cancelAnimationFrame(frame)
+})
 </script>
 
 <style lang="scss" scoped>
-header {
+.site-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  width: 100%;
+  background: $bg-main;
+  border-bottom: 1px solid $line;
 }
 
-.main-nav {
-  @include glass-panel($bg-nav, rgba(255, 255, 255, 0.05), 16px);
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  height: 70px;
+.bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 3rem;
-  transition: $transition-normal;
-
-  @include tablet {
-    padding: 0 1.5rem;
-  }
+  gap: 1.5rem;
+  max-width: 1320px;
+  height: $header-height;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-right: auto;
   font-family: $font-heading;
-  font-weight: 700;
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, $color-dev 30%, $color-art 70%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  cursor: default;
-  position: relative;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -2px;
-    left: 0;
-    width: 30%;
-    height: 2px;
-    background: linear-gradient(90deg, $color-dev, $color-art);
-    border-radius: $border-radius-full;
-  }
+  font-size: 1.15rem;
+  color: $text-primary;
+  white-space: nowrap;
 }
 
-.nav-links {
+.logo-gear {
+  font-size: 1.4rem;
+  color: $gold;
+}
+
+.nav {
   display: flex;
-  gap: 1rem;
-  list-style: none;
-  align-items: center;
+  gap: 0.25rem;
 
   a {
-    font-family: $font-heading;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: $text-secondary;
-    padding: 0.5rem 1rem;
-    border-radius: $border-radius-md;
-    border: 1px solid transparent;
+    padding: 0.6rem 0.75rem;
+    white-space: nowrap;
+    @include beat(color);
 
-    &:hover {
-      color: $text-primary;
-      background: rgba(255, 255, 255, 0.03);
-      border-color: rgba(255, 255, 255, 0.05);
-    }
-  }
-
-  @include tablet {
-    display: none; // Minimalist approach: can hide or do simple burger. Let's make it clean and simple, or let it stack for tablets. Actually, let's keep it display flex but with smaller font/gap for tablets, or wrap. Let's see:
+    &:hover { color: $gold-light; }
   }
 }
 
-// For responsive small screens let's shrink navigation
-@media (max-width: 768px) {
-  .logo {
-    font-size: 1.1rem;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  .btn {
+    min-height: 44px;
+    padding: 0.5rem 1.1rem;
+    white-space: nowrap;
   }
-  .nav-links {
-    display: flex;
-    gap: 0.25rem;
+
+}
+
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  span {
+    width: 24px;
+    height: 2px;
+    background: $gold;
+    @include beat(transform);
+  }
+
+  &[aria-expanded='true'] {
+    span:first-child { transform: translateY(4.5px) rotate(45deg); }
+    span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+  }
+}
+
+@include desktop {
+  .menu-toggle { display: flex; }
+
+  .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    padding: 0.75rem clamp(1.25rem, 4vw, 3rem) 1.25rem;
+    background: $bg-main;
+    border-bottom: 1px solid $line-strong;
+
+    &.open { display: flex; }
+
     a {
-      padding: 0.4rem 0.6rem;
-      font-size: 0.85rem;
+      padding: 0.8rem 0;
+      font-size: 1.2rem;
     }
   }
 }
 
-@media (max-width: 480px) {
-  .nav-links {
-    // Hide details for extremely small screens except projects and contact
-    li:nth-child(3), li:nth-child(4) {
-      display: none;
-    }
-  }
+@include mobile {
+  .bar { gap: 0.75rem; }
+  .logo-name { display: none; }
 }
 </style>

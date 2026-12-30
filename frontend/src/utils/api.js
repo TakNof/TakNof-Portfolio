@@ -1,11 +1,13 @@
 import { ref } from 'vue'
 import axios from 'axios'
+import { DEFAULT_LOCALE, i18n } from '@/utils/i18n'
 
 // Create a custom Axios instance
 const api = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_URL,
   
-  timeout: 10000, 
+  // Generous, because a sleeping backend can take most of a minute to wake up.
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -18,6 +20,9 @@ api.isLoading = ref(false)
 api.interceptors.request.use(
   (config) => {
     api.isLoading.value = true
+    // The backend translates its texts; anything untranslated comes in English.
+    const lang = i18n.global.locale.value
+    if (lang !== DEFAULT_LOCALE) config.params = { ...config.params, lang }
     return config
   },
   (error) => {

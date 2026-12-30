@@ -1,61 +1,68 @@
 <template>
-  <!-- If project is not found -->
-  <div v-if="!projectInfo.value == {}">
-    <h2>Project not found</h2>
+  <LoadState v-if="status === 'loading' || status === 'error'" class="page-state" :status="status" what="project" @retry="loadProject()" />
+
+  <div v-else-if="status === 'missing'" class="page-state">
+    <h1>{{ $t('detail.missing') }}</h1>
+    <router-link :to="localePath('/#projects')" class="btn">{{ $t('detail.seeAll') }}</router-link>
   </div>
 
-  <!-- If project IS found -->
   <div v-else class="project-detail">
     <div class="project-media">
-      <button class="return-btn" @click="goBack">
-        Return
-      </button>
+      <router-link :to="localePath('/#projects')" class="btn return-btn">{{ $t('detail.back') }}</router-link>
 
       <h1 class="project-title">{{ projectInfo.title }}</h1>
-        
-      <div class="project-preview-wrapper">
-        <!-- v-if handles the check for undefined or empty strings -->
-        <video
-          v-if="projectInfo.video"
-          ref="videoRef"
-          :src="assetUrl(projectInfo.video)"
-          autoplay
-          loop
-          muted
-          playsinline
-          controls
-          @loadedmetadata="onVideoReady"
-        ></video>
-        <img
-          v-else-if="projectInfo.image"
-          :src="assetUrl(projectInfo.image)"
-          :alt="projectInfo.title"
-        />
-      </div>
 
-      <div class="project-meta">
-        <span class="project-date">{{ projectInfo.date }}</span>
-        <span class="project-status">Status: {{ projectInfo.status }}</span>
-        <div class="project-tech">
-            <div v-if="projectInfo.skills && projectInfo.skills.length" class="skills_stack">
-              <span
-                v-for="skill in projectInfo.skills"
-                :key="skill.id || skill.name"
-                class="tech-badge"
-              >
-                {{ skill.name }}
-              </span>
-            </div>
+      <div class="project-summary">
+        <div v-if="projectInfo.video || projectInfo.image" class="project-preview-wrapper">
+          <!-- v-if handles the check for undefined or empty strings -->
+          <video
+            v-if="projectInfo.video"
+            ref="videoRef"
+            :src="assetUrl(projectInfo.video)"
+            autoplay
+            loop
+            muted
+            playsinline
+            controls
+            @loadedmetadata="onVideoReady"
+          ></video>
+          <img
+            v-else-if="projectInfo.image"
+            :src="assetUrl(projectInfo.image)"
+            :alt="projectInfo.title"
+          />
+        </div>
 
-            <div v-if="projectInfo.techs && projectInfo.techs.length" class="techs_stack">
-              <span
-                v-for="tech in projectInfo.techs"
-                :key="tech.id || tech.name"
-                class="tech-chip"
-              >
-                {{ tech.name }}
-              </span>
-            </div>
+        <div class="project-meta">
+          <a v-if="projectLink" :href="projectLink.href" class="btn btn-primary project-link" target="_blank" rel="noopener">
+            {{ $t('detail.visit') }}
+            <span class="project-link-host">{{ projectLink.host }}</span>
+            <span class="visually-hidden">{{ $t('detail.newTab') }}</span>
+          </a>
+
+          <span class="project-date">{{ projectInfo.date }}</span>
+          <span class="project-status">{{ $t('detail.status', { status: statusName }) }}</span>
+          <div class="project-tech">
+              <div v-if="projectInfo.skills && projectInfo.skills.length" class="skills_stack">
+                <span
+                  v-for="skill in projectInfo.skills"
+                  :key="skill.id || skill.name"
+                  class="tag"
+                >
+                  {{ skill.name }}
+                </span>
+              </div>
+
+              <div v-if="projectInfo.techs && projectInfo.techs.length" class="techs_stack">
+                <span
+                  v-for="tech in projectInfo.techs"
+                  :key="tech.id || tech.name"
+                  class="tag-tech"
+                >
+                  {{ tech.name }}
+                </span>
+              </div>
+          </div>
         </div>
       </div>
     </div>
@@ -63,15 +70,15 @@
     <div class="project-info">
       <div class="project-short-desc">
         <div class="detail-title">
-          <h1>Project overview</h1>
+          <h2>{{ $t('detail.overview') }}</h2>
         </div>
 
         <p class="lead" v-if="projectInfo.shortDesc">{{ projectInfo.shortDesc }}</p>
       </div>
 
-      <div class="info-layout">
-        <nav v-if="infoBlocks.some((block) => block.title)" class="content-nav" aria-label="Project details">
-          <h2 class="content-nav-title">Contents</h2>
+      <div id="project-details" ref="detailsRef" class="info-layout">
+        <nav v-if="infoBlocks.some((block) => block.title)" class="content-nav" :aria-label="$t('detail.contentsLabel')">
+          <h2 class="content-nav-title">{{ $t('detail.contents') }}</h2>
           <ol class="content-nav-list">
             <template v-for="(block, index) in infoBlocks" :key="`nav-${block.id || index}`">
               <li v-if="block.title">
@@ -100,7 +107,7 @@
               class="info-media"
               role="button"
               tabindex="0"
-              :aria-label="`Expand ${block.title || 'project media'}`"
+              :aria-label="$t('detail.expand', { title: block.title || $t('detail.media') })"
               @click="openMedia(block)"
               @keydown.enter.prevent="openMedia(block)"
               @keydown.space.prevent="openMedia(block)"
@@ -122,10 +129,20 @@
           </article>
 
           <p v-if="infoBlocks.length === 0" class="no-details">
-            No detailed information available for this project yet.
+            {{ $t('detail.empty') }}
           </p>
         </div>
       </div>
+
+      <!-- Points to the write-up below until the visitor gets there -->
+      <transition name="modal-fade">
+        <div v-if="showCue" class="details-cue">
+          <a href="#project-details">
+            {{ $t('detail.cue') }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+          </a>
+        </div>
+      </transition>
 
       <transition name="modal-fade">
         <div
@@ -133,10 +150,10 @@
           class="media-modal"
           role="dialog"
           aria-modal="true"
-          :aria-label="expandedMedia.title || 'Expanded project media'"
+          :aria-label="expandedMedia.title || $t('detail.expandedMedia')"
           @click.self="closeMedia"
         >
-          <button class="media-modal-close" type="button" aria-label="Close media" @click="closeMedia">
+          <button class="media-modal-close" type="button" :aria-label="$t('detail.closeMedia')" @click="closeMedia">
             &times;
           </button>
           <div class="media-modal-content">
@@ -161,17 +178,19 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, inject, ref, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onMounted, onUnmounted, inject, ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { localePath } from '@/utils/i18n'
 import { assetUrl } from '@/utils/assetUrl'
 
-import Header from '@/components/general/Header.vue'
+import LoadState from '@/components/specific/LoadState.vue'
 
 const api = inject("api");
 const endpoints = inject('endpoints');
 
 const route = useRoute()
-const router = useRouter()
+const { locale, t, te } = useI18n()
 
 const videoRef = ref(null)
 const PREVIEW_VOLUME = 0.30
@@ -200,7 +219,14 @@ const removeGestureListeners = () => {
 
 const projectId = route.params.id
 const projectInfo = ref({})
+const status = ref('loading') // loading | ready | missing | error
 const expandedMedia = ref(null)
+
+// A status without a translation is shown as written in the database.
+const statusName = computed(() => {
+  const key = `detail.statuses.${projectInfo.value.status}`
+  return te(key, 'en') ? t(key) : projectInfo.value.status
+})
 
 const openMedia = (block) => {
   expandedMedia.value = block
@@ -216,6 +242,21 @@ const handleModalKeydown = (event) => {
   if (event.key === 'Escape' && expandedMedia.value) closeMedia()
 }
 
+// The project's `link` column: a playable demo, a showcase or any page to visit.
+// "itch.io/game" works as well as "https://itch.io/game"; anything that is not a
+// web address shows no button.
+const projectLink = computed(() => {
+  const link = projectInfo.value.link?.trim()
+  if (!link) return null
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(link) ? link : `https://${link}`)
+    if (!/^https?:$/.test(url.protocol)) return null
+    return { href: url.href, host: url.hostname.replace(/^www\./, '') }
+  } catch {
+    return null
+  }
+})
+
 // Detail rows -> render blocks. Media blocks alternate sides: the 1st keeps the
 // media on the right, the 2nd flips it to the left, and so on.
 const infoBlocks = computed(() => {
@@ -228,6 +269,21 @@ const infoBlocks = computed(() => {
   })
 })
 
+const detailsRef = ref(null)
+const detailsReached = ref(true)
+const showCue = computed(() => infoBlocks.value.length > 0 && !detailsReached.value)
+
+let detailsObserver = null
+watch(detailsRef, (el) => {
+  detailsObserver?.disconnect()
+  if (!el) return
+  // Reached once the details fill the bottom third of the screen, or are above it.
+  detailsObserver = new IntersectionObserver(([entry]) => {
+    detailsReached.value = entry.isIntersecting || entry.boundingClientRect.top < 0
+  }, { rootMargin: '0px 0px -33% 0px' })
+  detailsObserver.observe(el)
+})
+
 onMounted(() =>{
   loadProject();
   window.addEventListener('keydown', handleModalKeydown)
@@ -237,386 +293,329 @@ onMounted(() =>{
 })
 
 onUnmounted(() => {
+  detailsObserver?.disconnect()
   removeGestureListeners()
   window.removeEventListener('keydown', handleModalKeydown)
   document.body.classList.remove('media-modal-open')
 })
 
-let loadTimeout = null;
-// Watch activeCategory and fetch projects whenever it changes with a delay for exit animation
+// Changing the language swaps the texts in place, without a loading screen.
+watch(locale, () => loadProject(status.value === 'ready'))
 
-async function loadProject(){
+async function loadProject(inPlace = false){
+  const language = locale.value
+  if (!inPlace) status.value = 'loading'
   try {
     const response = await api.get(`${endpoints.PROJECTS}${projectId}`)
-    if (response.status === 200) {
-      projectInfo.value = response.data;
-      console.log(projectInfo.value);
-    }
+    if (language !== locale.value) return
+    projectInfo.value = response.data;
+    status.value = 'ready'
   } catch (error) {
     console.error(`Error fetching project with id: ${projectId}`, error);
+    if (language !== locale.value) return
+    status.value = error.response?.status === 404 ? 'missing' : 'error'
   }
-}
-
-const goBack = () => {
-  router.push("/")
 }
 </script>
 
 <style lang="scss" scoped>
-@use "sass:color";
+.page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  min-height: 50vh;
+  padding: 4rem 0;
+}
 
 .project-detail {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  justify-items: center;
-  width: 100%;
-  gap: 5vh;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
+  padding: 2rem 0 5rem;
 }
 
-.project-media{
+.project-media {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  width: 100%;
 }
 
-.project-info{
-  display: flex;
-  flex-direction: column;
-  gap: 2.5rem;
-  width: 100%;
-}
+.return-btn { align-self: flex-start; }
 
-.project-short-desc{
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+.project-title { font-size: clamp(2.2rem, 5vw, 4rem); }
 
-.return-btn {
-  display: inline-flex;
-  width: 8rem;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: $font-heading;
-  font-weight: 600;
-  font-size: 0.95rem;
-  padding: 0.6rem 1.4rem;
-  border-radius: $border-radius-md;
-  border: 1px solid $border-color;
-  background: rgba(255, 255, 255, 0.02);
-  color: $text-secondary;
-  cursor: pointer;
-  transition: $transition-normal;
-  
-  &:hover {
-    color: $text-primary;
-    border-color: rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
-    transform: translateX(-4px);
-  }
-}
+// The preview shares its row with the facts, so the write-up starts on the first
+// screen instead of below a full-width video.
+.project-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
 
-.project-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  background: linear-gradient(135deg, #ffffff 30%, #c0c0c0 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  
-  @include tablet {
-    font-size: 2rem;
+  &:has(.project-preview-wrapper) {
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+
+    @include tablet { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
 .project-preview-wrapper {
-  @include glass-panel($bg-card, $border-color, 16px);
-  border-radius: $border-radius-lg;
-  overflow: hidden;
-  width: 50vw;
-  margin-inline: auto;
-  box-shadow: $shadow-lg, 0 0 40px rgba($color-dev, 0.15);
-  position: relative;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  
-  video, img {
+  overflow: hidden;
+  background: #000;
+  border: 1px solid $gold-deep;
+  border-radius: $radius;
+
+  video,
+  img {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    display: block;
-    box-shadow: $shadow-lg 50px 0 40px rgba($color-dev, 0.15);
+    object-fit: contain;
   }
 }
 
 .project-meta {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
+  gap: 1rem 2rem;
+}
+
+.project-link {
   flex-direction: column;
-  gap: 0.5rem;
-  background: rgba(255, 255, 255, 0.01);
-  padding: 1.5rem;
-  border-radius: $border-radius-md;
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  gap: 0.3rem;
+  width: calc(100% - 16px);
+  max-width: 440px;
+  padding: 1.15rem 1.5rem;
+  font-size: 1.5rem;
+  // A second border set off from the button, like the bezel around a dial.
+  border: 2px solid $gold-light;
+  outline: 3px double $gold;
+  outline-offset: 5px;
+  margin: 8px 8px 1rem;
+  @include beat(background-color, border-color, outline-color, outline-offset);
+
+  &:hover {
+    outline-color: $gold-light;
+    outline-offset: 2px;
+  }
+
+  &:focus-visible { outline: 3px solid $text-primary; }
 }
 
-.project-date {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: $text-muted;
+.project-link-host {
+  font-size: 1rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
-.project-status {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: $color-art;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
+.project-status { color: $accent; }
 
 .project-tech {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.6rem;
+  width: 100%;
 }
 
 .skills_stack,
-.techs_stack {
+.techs_stack { @include tag-list; }
+
+.project-info {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.tech-badge,
-.tech-chip {
-  font-size: 0.7rem;
-  font-family: $font-mono;
-  padding: 0.25rem 0.55rem;
-  border-radius: $border-radius-sm;
-}
-
-.tech-badge {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: $text-secondary;
-}
-
-.tech-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: rgba($color-dev, 0.08);
-  border: 1px solid rgba($color-dev, 0.22);
-  color: $color-dev;
-  font-weight: 600;
-
-  &::before {
-    content: '';
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: $color-dev;
-  }
+  flex-direction: column;
+  gap: 3rem;
 }
 
 .detail-title {
-  border-top: 1px solid $border-color;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  
-  h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
-  }
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid $line;
 }
 
 .lead {
-  font-size: 1.15rem;
-  line-height: 1.7;
-  color: $text-secondary;
+  max-width: 68ch;
+  font-size: 1.25rem;
 }
 
 .info-layout {
   display: grid;
-  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
   align-items: start;
-  gap: 2.5rem;
+  gap: clamp(2rem, 5vw, 4rem);
+
+  // Without a contents list the blocks use the full width.
+  &:not(:has(.content-nav)) { grid-template-columns: minmax(0, 1fr); }
+
+  @include tablet { grid-template-columns: minmax(0, 1fr); }
 }
 
 .content-nav {
   position: sticky;
-  top: 5rem;
-  padding: 1rem;
-  border: 1px solid $border-color;
-  border-radius: $border-radius-md;
-  background: rgba($bg-card, 0.5);
+  top: calc(#{$header-height} + 1.5rem);
+  // A long list scrolls by itself instead of running off the screen.
+  max-height: calc(100svh - #{$header-height} - 3rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+
+  @include tablet {
+    position: static;
+    max-height: none;
+  }
 }
 
 .content-nav-title {
-  margin-bottom: 0.75rem;
-  color: $text-primary;
-  font-family: $font-heading;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  margin-bottom: 0.9rem;
+  font-size: 1.3rem;
 }
 
 .content-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  margin: 0;
-  padding-left: 1.25rem;
+  gap: 0.5rem;
+  padding-left: 1.75rem; // room for two-digit numbers
+  font-size: 1rem;
 
   a {
-    color: $text-secondary;
-    font-size: 0.9rem;
-    line-height: 1.3;
-    transition: $transition-fast;
+    line-height: 1.35;
+    @include beat(color);
 
-    &:hover {
-      color: $color-dev;
-    }
+    &:hover { color: $gold-light; }
   }
-}
-
-.info-block {
-  scroll-margin-top: 1.5rem;
 }
 
 .info-blocks {
   display: flex;
   flex-direction: column;
-  gap: 3.5rem;
+  gap: 4rem;
 }
 
-.info-block {
+.info-text {
   display: flex;
-  justify-content: center;
-  width: 100%;
+  flex-direction: column;
+  gap: 0.9rem;
 
-  .info-text{
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    width: 50%;
+  p {
+    max-width: 68ch;
+    white-space: pre-line;
+  }
+}
 
-    .h3 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: $text-primary;
-    }
+.info-block.has-media {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
 
-    p {
-      font-size: 1.05rem;
-      line-height: 1.7;
-      color: $text-secondary;
-      width: 100%;
-    }
+  .info-text,
+  .info-media {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
-  &:not(.has-media) .info-text {
-    width: 100%;
-  }
+  &.flip { flex-direction: row-reverse; }
 
-  &:not(.has-media) .info-text h3 {
-    text-align: center;
-  }
-  &.has-media {
-    display: flex;
-    align-items: center;
-    gap: 2.5rem;
-
-    .info-text,
-    .info-media {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-
+  @include tablet {
+    &,
     &.flip {
-      flex-direction: row-reverse;
-    }
-
-    @include tablet {
       flex-direction: column;
       align-items: stretch;
       gap: 1.5rem;
-
-      &.flip {
-        flex-direction: column;
-      }
     }
+
+    .info-text,
+    .info-media { flex: none; }
   }
 }
 
 .info-media {
-  @include glass-panel($bg-card, $border-color, 12px);
-  border-radius: $border-radius-lg;
-  overflow: hidden;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid $line-strong;
+  border-radius: $radius;
   cursor: zoom-in;
-  transition: $transition-normal;
+  @include beat(border-color);
 
-  &:hover,
-  &:focus-visible {
-    border-color: $border-color-hover;
-    box-shadow: $shadow-lg, $glow-dev;
-    outline: none;
-    transform: translateY(-2px);
-  }
+  &:hover { border-color: $gold-light; }
 
   img,
   video {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
+  }
+}
+
+.details-cue {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 5rem 1rem 1.25rem;
+  // A pool of gold light at the foot of the screen, over the fade.
+  background:
+    radial-gradient(ellipse 45% 85% at 50% 100%, rgba($gold-light, 0.3), transparent),
+    linear-gradient(to top, $bg-main calc(100% - 4.5rem), transparent);
+  pointer-events: none; // only the link itself can be clicked
+
+  // Above the contact bar, which sits at the bottom on small screens.
+  @include tablet { padding-bottom: 5.25rem; }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1.25rem;
+    font-size: 1.25rem;
+    color: $gold-light;
+    background: $bg-main;
+    border-radius: $radius;
+    box-shadow: 0 0 32px 2px rgba($gold-light, 0.45);
+    pointer-events: auto;
+    @include beat(color, box-shadow);
+
+    &:hover {
+      color: $text-primary;
+      box-shadow: 0 0 44px 6px rgba($gold-light, 0.65);
+    }
+  }
+
+  svg {
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 
 .media-modal {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 150;
   display: grid;
   place-items: center;
-  padding: 2rem;
-  background: rgba($bg-main, 0.1);
-  backdrop-filter: blur(8px);
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.88);
 }
 
 .modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.28s ease;
-
-  .media-modal-content {
-    transition: transform 0.28s ease;
-  }
-}
-
+.modal-fade-leave-active { transition: opacity 0.25s $ease-beat; }
 .modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-
-  .media-modal-content {
-    transform: scale(0.96);
-  }
-}
+.modal-fade-leave-to { opacity: 0; }
 
 .media-modal-content {
-  position: relative;
-  width: min(90vw, 1100px);
-  max-height: 90vh;
+  width: min(92vw, 1200px);
   overflow: hidden;
-  border: 1px solid $border-color-hover;
-  border-radius: $border-radius-lg;
-  background: $bg-code;
-  box-shadow: $shadow-lg, $glow-dev, $glow-art;
+  background: $bg-plate;
+  border: 1px solid $gold-deep;
+  border-radius: $radius;
 
   img,
   video {
@@ -629,68 +628,26 @@ const goBack = () => {
 
 .media-modal-close {
   position: fixed;
-  top: 1.25rem;
-  right: 1.5rem;
+  top: 1rem;
+  right: 1rem;
   z-index: 1;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid $border-color;
-  border-radius: 50%;
-  background: $bg-card;
-  color: $text-primary;
-  font-size: 1.5rem;
+  width: 48px;
+  height: 48px;
+  font-size: 1.75rem;
   line-height: 1;
+  color: $gold-light;
+  background: $bg-main;
+  border: 1px solid $gold;
+  border-radius: 50%;
   cursor: pointer;
-  transition: $transition-fast;
-
-  &:hover,
-  &:focus-visible {
-    border-color: $color-dev;
-    box-shadow: $glow-dev;
-    color: $color-dev;
-    outline: none;
-  }
 }
 
 .media-modal-title {
   padding: 0.75rem 1rem;
-  margin: 0;
-  color: $text-secondary;
-  font-family: $font-heading;
   text-align: center;
 }
 
-.no-details {
-  text-align: center;
-  color: $text-muted;
-  padding: 2rem 0;
-}
+.no-details { color: $text-muted; }
 
-:global(body.media-modal-open) {
-  overflow: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-fade-enter-active,
-  .modal-fade-leave-active,
-  .modal-fade-enter-active .media-modal-content,
-  .modal-fade-leave-active .media-modal-content {
-    transition-duration: 0.01ms;
-  }
-}
-
-@include tablet {
-  .info-layout {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  .content-nav {
-    position: static;
-  }
-
-  .media-modal {
-    padding: 1rem;
-  }
-}
+:global(body.media-modal-open) { overflow: hidden; }
 </style>
