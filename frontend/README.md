@@ -1,3 +1,3 @@
 # Frontend
 
-The Vue 3 + Vite site of the portfolio. Setup, commands and deployment are explained in the [main README](../README.md).
+The Vue 3 + Vite site of the portfolio. See the [main README](../README.md) for an overview.
